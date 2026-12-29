@@ -24,6 +24,8 @@ flowchart LR
 
 ## Build and test
 
+[GitHub Actions](https://github.com/hammadirshad/HelseId-java-client/actions/workflows/maven.yml) runs `mvn verify` on Temurin 25 for pushes and pull requests to `main`. You can also start the **Maven build** workflow manually. The build needs no HelseID credentials.
+
 Use JDK 25 and Maven 3.9.x. Run these commands from the repository root.
 
 ```sh
