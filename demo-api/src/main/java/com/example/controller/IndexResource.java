@@ -1,7 +1,6 @@
 package com.example.controller;
 
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
+import java.util.Map;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -9,8 +8,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class IndexResource {
 
   @RequestMapping("/")
-  public ResponseEntity<?> secured() {
-    return new ResponseEntity<>("{\"message\",\"not-secured\"}", HttpStatus.OK);
+  public Map<String, String> index() {
+    return Map.of("message", "not-secured");
   }
-
 }

@@ -97,7 +97,7 @@ public class JwtClientAssertionParametersService {
         JwsHeader.with(jwsAlgorithm).header("typ", "client-authentication+jwt");
 
     Instant issuedAt = Instant.now();
-    Instant expiresAt = issuedAt.plus(Duration.ofSeconds(45));
+    Instant expiresAt = issuedAt.plus(Duration.ofSeconds(10));
 
     JwtClaimsSet.Builder claimsBuilder =
         JwtClaimsSet.builder()

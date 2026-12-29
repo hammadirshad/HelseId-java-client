@@ -15,7 +15,6 @@ import java.security.spec.InvalidKeySpecException;
 import java.time.Instant;
 import java.util.Map;
 import java.util.UUID;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.oauth2.client.registration.ClientRegistration;
 import org.springframework.security.oauth2.jwt.JwsHeader;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -24,7 +23,6 @@ import org.springframework.security.oauth2.jwt.JwtClaimsSet.Builder;
 import org.springframework.security.oauth2.jwt.JwtEncoderParameters;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 
-@Slf4j
 public class DPoPProofBuilder {
 
   private final Map<String, Registration> registrations;
@@ -75,10 +73,8 @@ public class DPoPProofBuilder {
       Jwt jws = jwtEncoder.encode(JwtEncoderParameters.from(jwsHeader, claims));
       return jws.getTokenValue();
     } catch (Exception e) {
-      log.error(e.getMessage(), e);
+      throw new IllegalStateException("Could not create DPoP proof", e);
     }
-
-    return null;
   }
 
   private RSAPrivateKey getRsaPrivateKey(Registration registration)

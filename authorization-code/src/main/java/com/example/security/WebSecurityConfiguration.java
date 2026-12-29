@@ -123,7 +123,7 @@ public class WebSecurityConfiguration {
         .permitAll()
         .requestMatchers("/api/**")
         .hasAnyAuthority("ROLE_ACTIVE")
-        .requestMatchers("/logout**", "/api/token-info", "/api/login")
+        .requestMatchers("/logout**")
         .authenticated()
         .anyRequest()
         .authenticated();

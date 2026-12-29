@@ -1,11 +1,10 @@
 package com.example.security;
 
-import com.example.config.OAuth2ClientResourceDetailProperties;
 import com.example.config.OAuth2ClientResourceDetailProperties.Detail;
+import com.example.config.OAuth2ClientResourceDetailProperties;
 import com.nimbusds.jose.JOSEObjectType;
 import com.nimbusds.jose.proc.DefaultJOSEObjectTypeVerifier;
-import java.util.ArrayList;
-import java.util.List;
+import java.time.Duration;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -17,14 +16,14 @@ import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.annotation.web.configurers.AuthorizeHttpRequestsConfigurer;
+import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
-import org.springframework.security.oauth2.core.OAuth2TokenValidator;
 import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
-import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtIssuerValidator;
 import org.springframework.security.oauth2.jwt.JwtTimestampValidator;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
+import org.springframework.security.oauth2.server.resource.web.DPoPAuthenticationEntryPoint;
 import org.springframework.security.web.SecurityFilterChain;
 
 @Slf4j
@@ -54,22 +53,16 @@ public class ResourceServerConfiguration {
                 (processor) ->
                     processor.setJWSTypeVerifier(
                         new DefaultJOSEObjectTypeVerifier<>(
-                            new JOSEObjectType("JWT"), new JOSEObjectType("at+jwt"))))
+                            new JOSEObjectType("at+jwt"))))
             .build();
 
-    List<OAuth2TokenValidator<Jwt>> validators = new ArrayList<>();
-
-    validators.add(new JwtTimestampValidator());
-
-    if (jwtProperties.getIssuerUri() != null) {
-      validators.add(new JwtIssuerValidator(jwtProperties.getIssuerUri()));
-    }
-
-    if (oAuth2ClientDetailProperties.getDetail() != null) {
-      validators.add(new JwtScopeAndAudienceValidator(oAuth2ClientDetailProperties.getDetail()));
-    }
-
-    nimbusJwtDecoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(validators));
+    JwtTimestampValidator timestamps = new JwtTimestampValidator(Duration.ofSeconds(5));
+    timestamps.setAllowEmptyExpiryClaim(false);
+    timestamps.setAllowEmptyNotBeforeClaim(false);
+    nimbusJwtDecoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(
+        timestamps,
+        new JwtIssuerValidator(jwtProperties.getIssuerUri()),
+        new JwtScopeAndAudienceValidator(oAuth2ClientDetailProperties.getDetail())));
     return nimbusJwtDecoder;
   }
 
@@ -81,10 +74,14 @@ public class ResourceServerConfiguration {
     return http.authorizeHttpRequests(registry ->
             ResourceServerConfiguration.configureAuthorizeRequests(
                 registry, oAuth2ClientDetailProperties))
+        .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
         .oauth2ResourceServer(oauth2ResourceServer ->
             oauth2ResourceServer
                 .jwt(jwtConfigurer ->
                     jwtConfigurer.jwtAuthenticationConverter(jwtAuthenticationConverter))
+                // Spring registers a separate DPoP filter. Disable plain Bearer authentication.
+                .authenticationConverter(request -> null)
+                .authenticationEntryPoint(new DPoPAuthenticationEntryPoint())
                 .dPoP(Customizer.withDefaults()))
         .build();
   }

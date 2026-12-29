@@ -9,7 +9,6 @@ import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
-import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 
@@ -29,36 +28,25 @@ public class ClientCredentialsExample implements ApplicationRunner {
   public void run(ApplicationArguments args) {
     String requestUrl = "http://localhost:9090/api/client-name";
 
-    log.info("----------------");
-
     try {
       DPoPToken dPoPToken =
           helseIDDPoPClientCredentialTokenService.getAccessToken(requestUrl, HttpMethod.GET.name());
       request(dPoPToken, requestUrl);
     } catch (Exception e) {
-      log.error(e.getMessage(), e);
+      log.error("DPoP request failed ({})", e.getClass().getSimpleName());
     }
   }
 
-
   private void request(DPoPToken dPoPToken, String requestUrl) {
-    log.warn("DPoP Token: " + dPoPToken.getTokenValue());
-    log.warn("DPoP Header: " + dPoPToken.getDPoPHeader());
-    log.warn("Scopes: " + String.join(", ", dPoPToken.getScopes()));
-    RestClient restClient = restClient(builder);
-    HttpHeaders httpHeaders = new HttpHeaders();
-    httpHeaders.set("Authorization", "DPoP " + dPoPToken.getTokenValue());
-    httpHeaders.set("DPoP", dPoPToken.getDPoPHeader());
-
-    ResponseEntity<String> responseEntity =
-        restClient
-            .get()
-            .uri(requestUrl)
-            .headers(httpHeadersVal -> httpHeadersVal.addAll(httpHeaders))
-            .retrieve()
-            .toEntity(String.class);
-    if (responseEntity.hasBody()) {
-      log.info("Response from API using DPoP: " + responseEntity.getBody());
+    String response = restClient(builder)
+        .get()
+        .uri(requestUrl)
+        .header(HttpHeaders.AUTHORIZATION, "DPoP " + dPoPToken.getTokenValue())
+        .header("DPoP", dPoPToken.getDPoPHeader())
+        .retrieve()
+        .body(String.class);
+    if (response != null) {
+      log.info("Response from API using DPoP: {}", response);
     }
   }
 }

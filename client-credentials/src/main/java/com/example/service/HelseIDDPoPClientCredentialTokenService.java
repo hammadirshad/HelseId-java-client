@@ -4,12 +4,12 @@ import com.example.model.DPoPToken;
 import com.example.security.dpop.DPoPProofBuilder;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.Set;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.authentication.AbstractAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.oauth2.client.ClientCredentialsOAuth2AuthorizedClientProvider;
@@ -18,10 +18,9 @@ import org.springframework.security.oauth2.client.OAuth2AuthorizedClient;
 import org.springframework.security.oauth2.client.OAuth2AuthorizedClientService;
 import org.springframework.security.oauth2.client.registration.ClientRegistration;
 import org.springframework.security.oauth2.core.AbstractOAuth2Token;
-import org.springframework.security.oauth2.core.OAuth2AccessToken;
 import org.springframework.security.oauth2.core.OAuth2AccessToken.TokenType;
+import org.springframework.security.oauth2.core.OAuth2AccessToken;
 
-@Slf4j
 public class HelseIDDPoPClientCredentialTokenService {
 
   private final Clock clock = Clock.systemUTC();
@@ -53,7 +52,7 @@ public class HelseIDDPoPClientCredentialTokenService {
 
     if (authorizedClient == null
         || hasTokenExpired(authorizedClient.getAccessToken(), clockSkew)
-        || authorizedClient.getAccessToken().getTokenType() != TokenType.DPOP) {
+        || !TokenType.DPOP.equals(authorizedClient.getAccessToken().getTokenType())) {
       authorizedClient = authorizeNewClient(clientRegistration);
     }
 
@@ -62,24 +61,19 @@ public class HelseIDDPoPClientCredentialTokenService {
     String tokenValue = accessToken.getTokenValue();
     Set<String> scopes = accessToken.getScopes();
 
-    if (tokenType == TokenType.DPOP) {
-
-      try {
-        byte[] digest =
-            MessageDigest.getInstance("SHA-256")
-                .digest(tokenValue.getBytes(StandardCharsets.US_ASCII));
-        String ath = Base64.getUrlEncoder().withoutPadding().encodeToString(digest);
-
-        String dPoPHeader =
-            dPoPProofBuilder.createDPoPProof(
-                requestMethod, requestUrl, null, ath, clientRegistration);
-
-        return new DPoPToken(tokenType.getValue(), tokenValue, scopes, dPoPHeader);
-      } catch (Exception e) {
-        log.error(e.getMessage(), e);
-      }
+    if (!TokenType.DPOP.equals(tokenType)) {
+      throw new IllegalStateException("Expected a DPoP access token");
     }
-    return null;
+    try {
+      byte[] digest = MessageDigest.getInstance("SHA-256")
+          .digest(tokenValue.getBytes(StandardCharsets.US_ASCII));
+      String ath = Base64.getUrlEncoder().withoutPadding().encodeToString(digest);
+      String proof = dPoPProofBuilder.createDPoPProof(
+          requestMethod, requestUrl, null, ath, clientRegistration);
+      return new DPoPToken(tokenType.getValue(), tokenValue, scopes, proof);
+    } catch (NoSuchAlgorithmException e) {
+      throw new IllegalStateException("SHA-256 is unavailable", e);
+    }
   }
 
   private OAuth2AuthorizedClient authorizeNewClient(ClientRegistration clientRegistration) {
@@ -90,6 +84,9 @@ public class HelseIDDPoPClientCredentialTokenService {
             .build();
     OAuth2AuthorizedClient authorizedClient =
         clientCredentialsAuthorizedClientProvider.authorize(context);
+    if (authorizedClient == null) {
+      throw new IllegalStateException("Client credentials authorization was unavailable");
+    }
     oAuth2AuthorizedClientService.saveAuthorizedClient(authorizedClient, authentication);
     return authorizedClient;
   }
