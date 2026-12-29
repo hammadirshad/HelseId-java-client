@@ -42,7 +42,10 @@ For live requests, check the [web client](authorization-code/src/main/resources/
 mvn -pl authorization-code spring-boot:run
 ```
 
-Open [localhost:8089](http://localhost:8089/) and select **Sign in with HelseID**. The registered redirect URI must match `http://localhost:8089/callback`. After login the page shows the session status. Tokens and their claims stay on the server.
+Open [localhost:8089](http://localhost:8089/) and select **Sign in with HelseID**. The registered redirect URI must match `http://localhost:8089/callback`.
+
+> [!WARNING]
+> **Demo only. Use a synthetic test identity.** After sign-in with `https://helseid-sts.test.nhn.no`, the page shows the name, full PID, security level and decoded ID token and UserInfo claims when available. Select **Token info** to jump to the details. Keep screenshots private and remove this view before production use. Other issuers see only the sign-in status.
 
 ```mermaid
 sequenceDiagram
@@ -58,7 +61,7 @@ sequenceDiagram
     B->>W: Follow redirect
     W->>H: Exchange code with verifier and client assertion
     H-->>W: Return tokens
-    W-->>B: Show session status
+    W-->>B: Show warning and decoded claims for test identities
 ```
 
 ### Call the API without a user
@@ -100,7 +103,7 @@ sequenceDiagram
 Read NHN’s [HelseID security profile](https://utviklerportal.nhn.no/informasjonstjenester/helseid/protokoller-og-sikkerhetsprofil/sikkerhetsprofil/docs/sikkerhetsprofil_enmd) and [security requirements](https://utviklerportal.nhn.no/informasjonstjenester/helseid/protokoller-og-sikkerhetsprofil/sikkerhetsprofil/docs/sikkerhetskrav_enmd) before adapting these examples.
 
 - **Client authentication (SK2–SK5)** uses `private_key_jwt` with a 10-second assertion lifetime. Keep clocks synchronized.
-- **Token handling (SK7–SK8)** keeps tokens out of URLs, browser views and example request logs. The former `/api/token-info` routes have been removed.
+- **Token handling (SK7–SK8)** keeps raw tokens on the server. The demo intentionally displays decoded test claims for learning. SK8 prohibits exposing token contents to end users in production. The former `/api/token-info` routes remain removed.
 - **API validation (SA1–SA6)** requires DPoP on protected routes. The decoder checks the signature, `at+jwt` type, issuer, expiry, activation time and a matching audience and scope. A plain Bearer request is rejected.
 - **Deployment** requires further review. The loopback examples use HTTP for local development. Configure TLS 1.2 or newer, preferably TLS 1.3, and register the corresponding HTTPS URLs before deployment. Review callback issuer validation, ID token checks and DPoP replay protection against the current NHN requirements. Passing the local tests does not establish full compliance.
 

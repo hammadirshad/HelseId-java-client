@@ -3,16 +3,37 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>HelseID sign-in</title>
+  <title>HelseID sign-in demo</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+        rel="stylesheet"
+        integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH"
+        crossorigin="anonymous">
 </head>
 <body>
-<main>
-  <h1>HelseID sign-in</h1>
-  <a th:unless="${signedIn}" th:href="@{/oauth2/authorization/helseid-code}">Sign in with HelseID</a>
-  <div th:if="${signedIn}">
-    <p>You are signed in.</p>
-    <a th:href="@{/logout}">Sign out</a>
+<main class="container py-4">
+  <header class="d-flex align-items-center flex-wrap gap-3 pb-3 mb-4 border-bottom">
+    <h1 class="h4 me-auto mb-0">HelseID sign-in demo</h1>
+    <a th:if="${claims != null}" href="#token-info">Token info</a>
+    <a th:unless="${signedIn}" href="./oauth2/authorization/helseid-code"
+       class="btn btn-primary">Sign in with HelseID</a>
+    <a th:if="${signedIn}" href="./logout" class="btn btn-outline-primary">Sign out</a>
+  </header>
+  <div th:if="${!signedIn or claims != null}" class="alert alert-warning" role="note">
+    <strong>Demo only. Use a test identity.</strong>
+    After sign-in with the HelseID test server, this page displays your full name, national
+    identity number (PID) and decoded claims. Keep these details out of screenshots and logs.
+    Remove this view before production use.
   </div>
+  <p th:if="${signedIn and claims == null}">You are signed in.</p>
+  <section th:if="${claims != null}" id="token-info" aria-labelledby="identity">
+    <h2 id="identity" class="h5">
+      <span th:text="${fullName ?: 'Signed-in user'}"></span>
+      <span th:if="${pid != null}" th:text="${'[' + pid + ']'}"></span>
+    </h2>
+    <p th:if="${securityLevel != null}">Security level <strong th:text="${securityLevel}"></strong></p>
+    <h3 class="h6 mt-4">ID token and UserInfo claims</h3>
+    <pre class="bg-body-tertiary border rounded p-3" th:text="${claims}"></pre>
+  </section>
 </main>
 </body>
 </html>
