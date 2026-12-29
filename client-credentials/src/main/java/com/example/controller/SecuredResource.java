@@ -1,15 +1,14 @@
 package com.example.controller;
 
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
+import java.util.Map;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 public class SecuredResource {
 
-    @RequestMapping("/api/secured")
-    public ResponseEntity<?> secured() {
-        return new ResponseEntity<>("{\"message\",\"secured\"}", HttpStatus.OK);
-    }
+  @RequestMapping("/api/secured")
+  public Map<String, String> secured() {
+    return Map.of("message", "secured");
+  }
 }
